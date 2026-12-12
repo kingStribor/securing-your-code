@@ -1,0 +1,57 @@
+name: Deploy Tetris to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "tetris/**"
+      - ".github/workflows/deploy-tetris-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Stage Tetris route
+        run: |
+          mkdir -p _site
+          cat > _site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Neon Tetris</title>
+          </head>
+          <body>
+            <p><a href="./tetris/">Play Neon Tetris</a></p>
+          </body>
+          </html>
+          EOF
+          mkdir -p _site/tetris
+          cp tetris/index.html tetris/styles.css tetris/game.js _site/tetris/
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
